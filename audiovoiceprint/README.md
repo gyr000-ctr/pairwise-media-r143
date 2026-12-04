@@ -12,6 +12,18 @@ cd audiovoiceprint && python -m pytest tests -q
 
 初始 15 failed（实现前）。仅使用 Python 标准库。
 
+## 实现说明
+
+- 哈希：对波形取 32 点帧（Hann 窗 + 打包实数 radix-2 FFT），每帧取功率谱
+  局部极大值作为峰值；峰值按 `bands` 个频带量化为 `f`，同帧配对 `dt=0`、
+  跨帧配对按帧差量化到 `1..dt_bins-1`，生成 `(f1, f2, dt)` 整数三元组。
+- 索引：`hash -> labels` 的倒排索引；同一 label 下哈希集合去重，重复插入
+  不会增长。
+- 查询：与倒排表求交得到命中数，按命中数降序、同数按 label 首次入索引的
+  时间顺序稳定排序；命中数等于暴力求交的集合大小（整数，精确一致）。
+- 报错：非法参数抛 `InvalidQuantizationError`，非法波形/label 抛
+  `InvalidQueryError`，两者均为 `ValueError` 子类且互不继承。
+
 ## 字段
 
 - 所属领域：游戏、图形与多媒体
